@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEY3D Farm Yönetimi</title>
+<link rel="icon" href="3D_logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <img src="3D_logo.svg" alt="SEY3D" class="logo">
+    <svg class="logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+      <polygon points="50,55 100,30 100,75 50,100" fill="#1a1a1a"/>
+      <polygon points="50,68 100,43 100,50 50,75" fill="#f59e0b"/>
+      <polygon points="50,55 0,30 0,75 50,100" fill="#151515"/>
+      <polygon points="50,68 0,43 0,50 50,75" fill="#ea8c00"/>
+      <polygon points="50,45 100,20 100,32 50,57" fill="#e2e8f0"/>
+      <polygon points="50,45 0,20 0,32 50,57" fill="#c8d2dd"/>
+      <polygon points="50,10 75,22.5 50,35 25,22.5" fill="#0a0a0a"/>
+      <polygon points="25,22.5 50,35 50,38 25,25.5" fill="#f59e0b"/>
+      <polygon points="75,22.5 50,35 50,38 75,25.5" fill="#ea8c00"/>
+    </svg>
+    <div>
+      <div class="title">SEY3D</div>
+      <div class="subtitle">Baskı Farm Yönetimi</div>
+    </div>
+  </div>
+  <div class="sp"></div>
+  <button class="btn btn-h" onclick="exportXlsx()" title="Excel çıktısı">📊 Excel</button>
+  <button class="btn btn-h" onclick="exportData()" title="JSON yedek">⬇ Yedek</button>
+  <button class="btn btn-h" onclick="document.getElementById('imp').click()" title="Yedek yükle">⬆ Yükle</button>
+  <button class="themeToggle" id="themeBtn" onclick="toggleTheme()" title="Tema">🌙</button>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="importData(event)">
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="l">Kayıtlı Ürün</div><div class="v b" id="st_urun">0</div></div>
+    <div class="stat"><div class="l">Satılan Adet</div><div class="v" id="st_adet">0</div></div>
+    <div class="stat"><div class="l">Toplam Ciro</div><div class="v b" id="st_ciro">0 ₺</div></div>
+    <div class="stat"><div class="l">Tahsil Edilen Kâr</div><div class="v g" id="st_kar">0 ₺</div></div>
+    <div class="stat"><div class="l">Vadesi Geçen</div><div class="v r" id="st_gecik">0</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="calc">🧮 Hesaplama</div>
+    <div class="tab" data-tab="urun">📦 Ürünler</div>
+    <div class="tab" data-tab="satis">🧾 Satışlar</div>
+    <div class="tab" data-tab="vadeli">📅 Vadeli</div>
+    <div class="tab" data-tab="fatura">📄 Fatura</div>
+    <div class="tab" data-tab="rapor">📊 Raporlar</div>
+  </div>
+
+  <!-- HESAPLAMA -->
+  <div class="panel on" id="p_calc">
+    <div class="two">
+      <div>
+        <div class="card">
+          <h2>Sipariş Bilgisi</h2>
+          <div class="grid">
+            <div class="fld"><label>Adet</label><input type="number" id="c_adet" value="1" min="1" step="1"></div>
+            <div class="fld"><label>Birim ağırlık (g)</label><input type="number" id="c_agirlik" value="50" step="0.1"></div>
+            <div class="fld"><label>Birim baskı süresi (saat)</label><input type="number" id="c_sure" value="3" step="0.1"></div>
+            <div class="fld"><label>Birim işçilik (dakika)</label><input type="number" id="c_iscilikDk" value="5" step="1"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Maliyet Parametreleri <span class="hint" id="cfg_hint">otomatik kaydedilir ✓</span></h2>
+          <div class="grid">
+            <div class="fld"><label>Filament fiyatı (₺/kg)</label><input type="number" id="c_filamentFiyat" value="800" step="1"></div>
+            <div class="fld"><label>Elektrik (₺/kWh)</label><input type="number" id="c_elektrik" value="2.5" step="0.01"></div>
+            <div class="fld"><label>Yazıcı gücü (W)</label><input type="number" id="c_watt" value="150" step="5"></div>
+            <div class="fld"><label>Makine yıpranma (₺/saat)</label><input type="number" id="c_makine" value="1" step="0.1"></div>
+            <div class="fld"><label>İşçilik (₺/saat)</label><input type="number" id="c_iscilikSaat" value="100" step="5"></div>
+            <div class="fld"><label>Fire oranı (%)</label><input type="number" id="c_fire" value="5" step="1"></div>
+            <div class="fld"><label>Ekstra malzeme (₺)</label><input type="number" id="c_ekstra" value="0" step="0.5"></div>
+            <div class="fld"><label>Paketleme/kargo — sipariş (₺)</label><input type="number" id="c_paket" value="0" step="1"></div>
+            <div class="fld"><label>Kâr marjı (%)</label><input type="number" id="c_kar" value="60" step="5"></div>
+            <div class="fld"><label>Gelir vergisi (%)</label><input type="number" id="c_gelirVergi" value="15" step="1"></div>
+            <div class="fld"><label>KDV (%)</label><input type="number" id="c_kdv" value="20" step="1"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>Sonuç</h2>
+          <div class="bigres">
+            <div class="l">Birim Satış Fiyatı (KDV hariç)</div>
+            <div class="v" id="r_fiyat">0,00 ₺</div>
+            <div class="sub" id="r_alt">—</div>
+          </div>
+          <div class="calcrow"><span>Filament</span><b id="r_fil">0 ₺</b></div>
+          <div class="calcrow"><span>Elektrik</span><b id="r_ele">0 ₺</b></div>
+          <div class="calcrow"><span>Makine yıpranma</span><b id="r_mak">0 ₺</b></div>
+          <div class="calcrow"><span>İşçilik</span><b id="r_isc">0 ₺</b></div>
+          <div class="calcrow"><span>Ekstra malzeme</span><b id="r_eks">0 ₺</b></div>
+          <div class="calcrow"><span>Fire payı</span><b id="r_fir">0 ₺</b></div>
+          <div class="calcrow"><span>Paketleme (birim)</span><b id="r_pak">0 ₺</b></div>
+          <div class="calcrow tot"><span>Birim Maliyet</span><span id="r_mal">0 ₺</span></div>
+          <div class="calcrow"><span>Brüt kâr</span><b id="r_brut">0 ₺</b></div>
+          <div class="calcrow"><span id="r_gvLbl">Gelir vergisi (%15)</span><b id="r_gv">0 ₺</b></div>
+          <div class="calcrow tot" style="color:var(--success)"><span>Net kâr / birim</span><span id="r_kar">0 ₺</span></div>
+          <div class="calcrow" style="margin-top:8px"><span class="muted">KDV (%20)</span><b id="r_kdvt">0 ₺</b></div>
+          <div class="calcrow"><span class="muted">KDV'li satış fiyatı</span><b id="r_kdvl">0 ₺</b></div>
+          <div class="calcrow"><span class="muted">Sipariş toplam (KDV'li)</span><b id="r_tfiy">0 ₺</b></div>
+        </div>
+
+        <div class="card">
+          <h2>Ürün Olarak Kaydet</h2>
+          <div class="fld" style="margin-bottom:10px">
+            <label>Ürün adı</label>
+            <input type="text" id="c_isim" placeholder="Örn: Mini Vazo Model A">
+          </div>
+          <div class="row-flex">
+            <button class="btn btn-p" onclick="saveProduct()" id="btn_save">💾 Kaydet</button>
+            <button class="btn btn-s" onclick="resetCalc()">↺ Sıfırla</button>
+            <button class="btn btn-s" onclick="cancelEdit()" id="btn_cancel" style="display:none">✕ İptal</button>
+          </div>
+          <div class="muted" id="edit_info" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÜRÜNLER -->
+  <div class="panel" id="p_urun">
+    <div class="card">
+      <h2>Kayıtlı Ürünler</h2>
+      <div class="toolbar">
+        <input type="text" id="urun_ara" placeholder="🔍 Ürün ara..." oninput="renderProducts()">
+      </div>
+      <div id="urun_tablo"></div>
+    </div>
+  </div>
+
+  <!-- SATIŞLAR -->
+  <div class="panel" id="p_satis">
+    <div class="card">
+      <h2>Yeni Satış Ekle</h2>
+      <div id="satis_warn"></div>
+      <div class="grid">
+        <div class="fld"><label>Ürün</label><select id="s_urun" onchange="onSaleProduct()"></select></div>
+        <div class="fld"><label>Adet</label><input type="number" id="s_adet" value="1" min="1" step="1" oninput="updateSalePreview()"></div>
+        <div class="fld" style="grid-column:span 2">
+          <label>Birim satış fiyatı (₺)</label>
+          <input type="number" id="s_fiyat" step="0.01" oninput="updateSalePreview()">
+        </div>
+        <div class="fld"><label>Nereye / Müşteri</label><input type="text" id="s_musteri" placeholder="Örn: Trendyol, Ahmet Bey"></div>
+        <div class="fld"><label>Tarih</label><input type="date" id="s_tarih"></div>
+        <div class="fld"><label>Not</label><input type="text" id="s_not" placeholder="opsiyonel"></div>
+      </div>
+      <div class="chk-inline" style="margin-top:14px">
+        <label class="chk-row">
+          <input type="checkbox" id="s_isCredit" onchange="onCreditToggle()">
+          <span>📅 Vadeli satış</span>
+        </label>
+        <label class="chk-row" title="Tiklerse girilen fiyat KDV dahildir; kâr hesabı için KDV ayrıştırılır.">
+          <input type="checkbox" id="s_priceIncVat" onchange="updateSalePreview()">
+          <span>Girilen fiyat <b>KDV Dahil</b></span>
+        </label>
+        <label class="chk-row" title="Tiklerse kâr, gelir vergisi düşüldükten sonra (net) gösterilir.">
+          <input type="checkbox" id="s_profitAfterTax" checked onchange="updateSalePreview()">
+          <span>Kâr <b>Gelir Vergisi Sonrası</b> (net) gösterilsin</span>
+        </label>
+      </div>
+      <div class="fld" id="s_dueWrap" style="display:none;margin-top:10px">
+        <label>Vade Tarihi</label>
+        <input type="date" id="s_dueDate">
+      </div>
+      <div class="row-flex" style="margin-top:12px;justify-content:space-between;align-items:center">
+        <button class="btn btn-p" onclick="addSale()">＋ Satışı Kaydet</button>
+        <div class="preview" id="s_preview" style="display:none;margin:0;text-align:right;flex:1;max-width:65%"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Satış Kayıtları</h2>
+      <div class="toolbar">
+        <input type="text" id="satis_ara" placeholder="🔍 Ürün veya müşteri ara..." oninput="renderSales()">
+      </div>
+      <div id="satis_tablo"></div>
+    </div>
+  </div>
+
+  <!-- VADELİ -->
+  <div class="panel" id="p_vadeli">
+    <div class="stats" style="margin-bottom:16px">
+      <div class="stat"><div class="l">Bekleyen Alacak</div><div class="v g" id="rcv_alacak">0 ₺</div></div>
+      <div class="stat"><div class="l">Bekleyen Borç</div><div class="v r" id="rcv_borc">0 ₺</div></div>
+      <div class="stat"><div class="l">Vadesi Geçen</div><div class="v r" id="rcv_gecik">0</div><div class="muted" id="rcv_gecikT">0 ₺</div></div>
+      <div class="stat"><div class="l">Bugün Vadeli</div><div class="v" id="rcv_bugun">0</div></div>
+      <div class="stat"><div class="l">Bekleyen Kâr</div><div class="v" id="rcv_bekleyenKar">0 ₺</div></div>
+    </div>
+
+    <div class="two">
+      <div class="card">
+        <h2 id="rcv_formTitle">Manuel Vadeli Kayıt (Alış / Borç)</h2>
+        <p class="muted" style="margin:-6px 0 12px">Satışlardan gelen vadeli kayıtlar otomatik oluşur; buradan manuel <b>alış (borç)</b> veya özel kayıtlar ekleyebilirsiniz.</p>
+        <div class="grid">
+          <div class="fld"><label>Tür</label>
+            <select id="rv_type">
+              <option value="purchase">Alış (Borç) — para ödeyeceğim</option>
+              <option value="sale">Satış (Alacak) — manuel alacak kaydı</option>
+            </select>
+          </div>
+          <div class="fld"><label>Taraf (müşteri / tedarikçi)</label>
+            <input type="text" id="rv_party" placeholder="Örn: Filament A.Ş.">
+          </div>
+          <div class="fld" style="grid-column:1/-1"><label>Açıklama</label>
+            <input type="text" id="rv_title" placeholder="Örn: 10 kg PLA filament alımı">
+          </div>
+          <div class="fld"><label>Tutar (₺)</label><input type="number" id="rv_amount" step="0.01" min="0"></div>
+          <div class="fld"><label>Vade Tarihi</label><input type="date" id="rv_due"></div>
+          <div class="fld" style="grid-column:1/-1"><label>Not</label>
+            <input type="text" id="rv_note" placeholder="opsiyonel — fatura no, anlaşma detayı vb.">
+          </div>
+        </div>
+        <div class="row-flex" style="margin-top:12px">
+          <button class="btn btn-p" id="rv_saveBtn" onclick="saveReceivable()">＋ Kaydet</button>
+          <button class="btn btn-s" id="rv_cancelBtn" onclick="cancelReceivableEdit()" style="display:none">✕ İptal</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Filtre ve Özet</h2>
+        <div class="row-flex" style="margin-bottom:14px">
+          <button class="btn btn-s rv-filter on" data-f="all" onclick="setRcvFilter('all')">Tümü</button>
+          <button class="btn btn-s rv-filter" data-f="pending" onclick="setRcvFilter('pending')">Bekleyen</button>
+          <button class="btn btn-s rv-filter" data-f="overdue" onclick="setRcvFilter('overdue')">Vadesi Geçen</button>
+          <button class="btn btn-s rv-filter" data-f="today" onclick="setRcvFilter('today')">Bugün</button>
+          <button class="btn btn-s rv-filter" data-f="paid" onclick="setRcvFilter('paid')">Ödendi</button>
+        </div>
+        <div class="calcrow"><span>Bekleyen alacak</span><b id="rcv_sumAlacak">0 ₺</b></div>
+        <div class="calcrow"><span>Bekleyen borç</span><b id="rcv_sumBorc">0 ₺</b></div>
+        <div class="calcrow"><span>Bekleyen kâr (tahsil edilince eklenecek)</span><b id="rcv_sumBekleyen">0 ₺</b></div>
+        <div class="calcrow tot"><span>Net pozisyon</span><span id="rcv_net">0 ₺</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Vadeli Kayıtlar</h2>
+      <div id="rcv_tablo"></div>
+    </div>
+  </div>
+
+  <!-- FATURA -->
+  <div class="panel" id="p_fatura">
+    <div class="two">
+      <div class="card">
+        <h2>Satıcı Bilgileri (kaydedilir)</h2>
+        <div class="grid">
+          <div class="fld"><label>Firma Adı</label><input type="text" id="f_seller_name" value="SEY3D"></div>
+          <div class="fld"><label>VKN / TCKN</label><input type="text" id="f_seller_tax"></div>
+          <div class="fld"><label>Telefon</label><input type="text" id="f_seller_phone"></div>
+          <div class="fld"><label>E-Posta</label><input type="text" id="f_seller_email"></div>
+          <div class="fld" style="grid-column:1/-1"><label>Adres</label><input type="text" id="f_seller_addr"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Fatura Bilgileri</h2>
+        <div class="grid">
+          <div class="fld"><label>Fatura No</label><input type="text" id="f_no"></div>
+          <div class="fld"><label>Tarih</label><input type="date" id="f_date"></div>
+          <div class="fld"><label>KDV (%)</label><input type="number" id="f_vat" value="20" step="1"></div>
+        </div>
+        <p class="muted" style="margin:10px 0 0">Fatura numarası her çıktıdan sonra otomatik artar.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Müşteri Bilgileri</h2>
+      <div class="row-flex" style="margin-bottom:14px">
+        <select id="f_cust_preset" style="flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--input-border);border-radius:7px;font-family:inherit;font-size:13.5px;background:var(--input-bg);color:var(--text)">
+          <option value="">— Kayıtlı müşteri seç —</option>
+        </select>
+        <button class="btn btn-s" onclick="loadCustomerPreset()">📥 Yükle</button>
+        <button class="btn btn-p" onclick="saveCustomerPreset()">💾 Kaydet</button>
+        <button class="btn btn-d" onclick="deleteCustomerPreset()">🗑 Sil</button>
+      </div>
+      <div class="grid">
+        <div class="fld"><label>Fatura Tipi</label>
+          <select id="f_cust_type"><option>Bireysel</option><option>Kurumsal</option></select>
+        </div>
+        <div class="fld"><label>Ünvan / Ad Soyad</label><input type="text" id="f_cust_name"></div>
+        <div class="fld"><label>TCKN / VKN</label><input type="text" id="f_cust_tax"></div>
+        <div class="fld"><label>E-Posta</label><input type="text" id="f_cust_email"></div>
+        <div class="fld"><label>Telefon</label><input type="text" id="f_cust_phone"></div>
+        <div class="fld" style="grid-column:1/-1"><label>Adres</label><input type="text" id="f_cust_addr"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sipariş Kalemleri</h2>
+      <div class="inv-head">
+        <div>Açıklama</div><div>Adet</div><div>Birim Fiyat (₺)</div>
+        <div style="text-align:right">Toplam</div><div></div>
+      </div>
+      <div id="inv_items"></div>
+      <div class="row-flex" style="margin-top:8px">
+        <button class="btn btn-s" onclick="addInvItem()">＋ Kalem Ekle</button>
+        <button class="btn btn-s" onclick="fillFromSales()">Bugünkü satışlardan çek</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Toplamlar</h2>
+      <div class="calcrow"><span>Ara Toplam</span><b id="inv_sub">0 ₺</b></div>
+      <div class="calcrow"><span id="inv_vatLbl">KDV (%20)</span><b id="inv_vat">0 ₺</b></div>
+      <div class="calcrow tot"><span>GENEL TOPLAM</span><span id="inv_total">0 ₺</span></div>
+      <div style="margin-top:14px">
+        <button class="btn btn-p" onclick="exportInvoiceXlsx()">📊 Fatura Excel Çıktısı (.xlsx)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAPORLAR -->
+  <div class="panel" id="p_rapor">
+    <div class="two">
+      <div class="card"><h2>Ürün Bazlı Performans</h2><div id="rap_urun"></div></div>
+      <div class="card"><h2>Müşteri / Kanal Bazlı</h2><div id="rap_musteri"></div></div>
+    </div>
+    <div class="card"><h2>Aylık Satış Özeti</h2><div id="rap_ay"></div></div>
+  </div>
+</div>
+
+<datalist id="inv_dl"></datalist>
+
+<div class="modal" id="modal"><div class="modal-box" id="modal_box"></div></div>
+<div id="toasts"></div>
+
+<script src="js/ads.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/app.part1.js"></script>
+<script src="js/app.part2.js"></script>
+</body>
+</html>
