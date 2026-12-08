@@ -1,3 +1,4 @@
 .vercel
 .env*
 js/ads.js
+node_modules/
